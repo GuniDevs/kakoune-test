@@ -136,9 +136,12 @@ StringView tmpdir()
 StringView homedir()
 {
     StringView home = getenv("HOME");
-    if (home.empty())
-        return getpwuid(geteuid())->pw_dir;
-    return home;
+    if (not home.empty())
+        return home;
+    // getpwuid() returns null when the user has no passwd entry (common in containers).
+    if (const passwd* pw = getpwuid(geteuid()); pw and pw->pw_dir)
+        return pw->pw_dir;
+    throw runtime_error("cannot find the home directory: HOME is not set and the user has no passwd entry");
 }
 
 bool fd_readable(int fd)

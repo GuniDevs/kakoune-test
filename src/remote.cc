@@ -634,9 +634,15 @@ String session_path(StringView session, bool assume_valid)
 
 static sockaddr_un session_addr(StringView session)
 {
-    sockaddr_un addr;
+    sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
-    strcpy(addr.sun_path, session_path(session).c_str());
+    // session_path() throws when the path does not fit in sun_path; the copy is bounded anyway.
+    const String path = session_path(session);
+    const char* src = path.c_str();
+    size_t i = 0;
+    for (; src[i] != '\0' and i + 1 < sizeof addr.sun_path; ++i)
+        addr.sun_path[i] = src[i];
+    addr.sun_path[i] = '\0';
     return addr;
 }
 
