@@ -89,8 +89,11 @@ String real_path(StringView filename)
         auto it = find(existing.rbegin() + 1, existing.rend(), '/');
         if (it == existing.rend())
         {
-            char cwd[1024];
-            return format("{}/{}", getcwd(cwd, 1024), filename);
+            // getcwd() returns null when the directory path does not fit; do not build a path from it.
+            char cwd[PATH_MAX+1];
+            if (not ::getcwd(cwd, sizeof cwd))
+                throw runtime_error(format("unable to get the current working directory (errno: {})", ::strerror(errno)));
+            return format("{}/{}", cwd, filename);
         }
 
         existing = StringView{existing.begin(), it.base()};
